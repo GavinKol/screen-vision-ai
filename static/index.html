@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Screen Vision AI</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- LOGIN VIEW -->
+  <section id="login-view" class="login-screen hidden">
+    <div class="login-card">
+      <div class="brand-header">
+        <div class="brand-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="3" width="20" height="14" rx="2" />
+            <line x1="8" y1="21" x2="16" y2="21" />
+            <line x1="12" y1="17" x2="12" y2="21" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+        </div>
+        <div>
+          <h1>Screen Vision AI</h1>
+          <p class="subtitle">Private screen-aware AI workspace</p>
+        </div>
+      </div>
+
+      <div id="setup-warning" class="alert-box warning hidden">
+        <strong>Setup Required:</strong> Set <code>APP_PASSWORD</code> in your Render Environment Variables (or local <code>.env</code> file) to enable sign-in.
+      </div>
+
+      <form id="login-form" autocomplete="on">
+        <label class="field">
+          <span>Username</span>
+          <input id="login-username" name="username" type="text" autocomplete="username" placeholder="admin" required />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="••••••••••••" required />
+        </label>
+        <div id="login-error" class="alert-box error hidden"></div>
+        <button id="login-submit" type="submit" class="btn btn-primary full-width">Sign In</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- WORKSPACE VIEW -->
+  <section id="app-view" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-mini">
+          <span class="pulse-dot" id="live-dot"></span>
+          <strong>Screen Vision AI</strong>
+        </div>
+        <button id="keys-btn" type="button" class="pill-btn" title="View & manage multi-key pool">
+          <span class="key-dot" id="pool-dot"></span>
+          <span id="pool-label">Keys: 0/0</span>
+        </button>
+      </div>
+
+      <div class="topbar-right">
+        <label class="select-wrap" title="Active Vision Model">
+          <select id="model-select">
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+            <option value="gemini-4-neon">gemini-4-neon</option>
+            <option value="gemini-4-carbon">gemini-4-carbon</option>
+          </select>
+        </label>
+        <button id="tts-toggle" type="button" class="btn btn-ghost btn-sm" title="Read AI answers out loud">
+          🔊 Voice Off
+        </button>
+        <button id="logout-btn" type="button" class="btn btn-ghost btn-sm">Sign Out</button>
+      </div>
+    </header>
+
+    <main class="workspace-grid">
+      <!-- LEFT: SCREEN CAPTURE PANEL -->
+      <section class="panel screen-panel">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2>Shared Screen</h2>
+            <span id="screen-res-badge" class="meta-badge">Not sharing</span>
+          </div>
+          <div class="screen-controls">
+            <select id="quality-select" class="compact-select" title="Frame capture resolution">
+              <option value="720">Fast (720p)</option>
+              <option value="1080" selected>Sharp Text (1080p)</option>
+              <option value="1440">Ultra (1440p)</option>
+            </select>
+            <button id="freeze-btn" type="button" class="btn btn-secondary btn-sm" disabled>
+              ❄ Freeze
+            </button>
+            <button id="share-btn" type="button" class="btn btn-primary btn-sm">
+              🖥 Share Screen
+            </button>
+          </div>
+        </div>
+
+        <div class="video-stage" id="video-stage">
+          <video id="screen-video" autoplay playsinline muted class="hidden"></video>
+          <canvas id="freeze-canvas" class="hidden"></canvas>
+
+          <div id="empty-stage" class="empty-stage">
+            <div class="empty-icon">🖥</div>
+            <h3>Share any screen, window, or browser tab</h3>
+            <p>
+              Click <strong>Share Screen</strong> above (or paste a screenshot anywhere with <kbd>Ctrl</kbd>+<kbd>V</kbd>) so the AI can see what you see in real time.
+            </p>
+            <button id="share-cta-btn" type="button" class="btn btn-primary">
+              Start Screen Share
+            </button>
+          </div>
+
+          <div id="pasted-preview-wrap" class="pasted-preview hidden">
+            <img id="pasted-preview-img" alt="Pasted screenshot" />
+            <button id="clear-pasted-btn" type="button" class="btn btn-secondary btn-xs">✕ Clear Pasted Image</button>
+          </div>
+        </div>
+
+        <div class="panel-footer">
+          <label class="checkbox-label">
+            <input type="checkbox" id="attach-frame-cb" checked />
+            <span>Send current screen frame with each message</span>
+          </label>
+
+          <div class="autowatch-group">
+            <label class="checkbox-label" title="Automatically analyze screen on a timer">
+              <input type="checkbox" id="autowatch-cb" />
+              <span>Auto-Watch</span>
+            </label>
+            <select id="autowatch-interval" class="compact-select">
+              <option value="10000">Every 10s</option>
+              <option value="20000" selected>Every 20s</option>
+              <option value="30000">Every 30s</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: AI VISION CHAT PANEL -->
+      <section class="panel chat-panel">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2>AI Assistant</h2>
+            <span id="active-slot-badge" class="meta-badge">Multi-Key Ready</span>
+          </div>
+          <button id="clear-chat-btn" type="button" class="btn btn-ghost btn-sm">Clear Chat</button>
+        </div>
+
+        <div class="quick-actions">
+          <button type="button" class="chip" data-prompt="Explain clearly what is currently on my screen.">
+            👀 Explain screen
+          </button>
+          <button type="button" class="chip" data-prompt="Help me solve or answer what is shown on my screen step-by-step.">
+            🧠 Solve step-by-step
+          </button>
+          <button type="button" class="chip" data-prompt="Find any bugs, errors, or issues visible on my screen and show the fix.">
+            🛠 Find errors / bugs
+          </button>
+          <button type="button" class="chip" data-prompt="Summarize the key points from the text or chart visible on my screen.">
+            📝 Summarize text
+          </button>
+        </div>
+
+        <div id="chat-messages" class="chat-messages">
+          <div class="msg assistant">
+            <div class="msg-bubble">
+              Share your screen on the left (or paste an image with <code>Ctrl+V</code>) and ask me anything! Requests automatically rotate across your API key pool with instant failover.
+            </div>
+          </div>
+        </div>
+
+        <form id="chat-form" class="chat-composer">
+          <textarea
+            id="chat-input"
+            rows="2"
+            placeholder="Ask about what's on your screen... (Enter to send, Shift+Enter for newline)"
+          ></textarea>
+          <div class="composer-actions">
+            <button id="mic-btn" type="button" class="btn btn-secondary btn-icon" title="Speak question (Voice input)">
+              🎤
+            </button>
+            <button id="send-btn" type="submit" class="btn btn-primary">
+              Send
+            </button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </section>
+
+  <!-- API KEY POOL MODAL -->
+  <div id="keys-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3>Zero-Delay Multi-Key Pool</h3>
+          <p class="subtitle">Requests load-balance across healthy keys and instantly fail over on rate limits.</p>
+        </div>
+        <button id="close-keys-modal" type="button" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+
+      <div id="slots-list" class="slots-list"></div>
+
+      <div class="modal-actions-row">
+        <button id="reset-cooldowns-btn" type="button" class="btn btn-secondary btn-sm">
+          ↻ Reset All Cooldowns
+        </button>
+      </div>
+
+      <hr class="divider" />
+
+      <form id="add-keys-form" class="add-keys-form">
+        <h4>Add Runtime Keys (Instant Test)</h4>
+        <p class="hint">
+          For permanent storage across Render restarts, save comma-separated keys in Render's <code>GEMINI_API_KEYS</code> environment variable.
+        </p>
+        <div class="row-inputs">
+          <select id="new-key-provider" class="compact-select">
+            <option value="gemini">Google Gemini</option>
+            <option value="openrouter">OpenRouter</option>
+          </select>
+          <input
+            id="new-keys-input"
+            type="password"
+            placeholder="Paste one or more keys (comma-separated)..."
+            required
+          />
+          <button type="submit" class="btn btn-primary btn-sm">+ Add</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <canvas id="capture-canvas" class="hidden"></canvas>
+  <script src="/static/app.js"></script>
+</body>
+</html>
