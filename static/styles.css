@@ -323,6 +323,32 @@ select:focus {
   overflow: hidden;
 }
 
+.chat-slot {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.chat-slot > .panel {
+  flex: 1;
+}
+
+.popout-placeholder {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 28px;
+  gap: 10px;
+}
+
+.popout-placeholder p {
+  color: var(--muted);
+  font-size: 0.86rem;
+  max-width: 320px;
+  line-height: 1.45;
+}
+
 .panel-header {
   padding: 11px 14px;
   border-bottom: 1px solid var(--border);

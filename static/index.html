@@ -67,6 +67,9 @@
             <option value="gemini-4-carbon">gemini-4-carbon</option>
           </select>
         </label>
+        <button id="popout-btn" type="button" class="btn btn-secondary btn-sm" title="Pop out Always-on-Top AI Assistant">
+          📌 Pop Out AI
+        </button>
         <button id="tts-toggle" type="button" class="btn btn-ghost btn-sm" title="Read AI answers out loud">
           🔊 Voice Off
         </button>
@@ -139,13 +142,23 @@
       </section>
 
       <!-- RIGHT: AI VISION CHAT PANEL -->
-      <section class="panel chat-panel">
+      <div id="chat-slot" class="chat-slot">
+        <div id="popout-placeholder" class="panel popout-placeholder hidden">
+          <div class="empty-icon">📌</div>
+          <h3>AI Assistant is floating on top</h3>
+          <p>Switch to any tab or app—your AI Assistant stays visible on top while watching your shared screen.</p>
+          <button id="dock-back-btn" type="button" class="btn btn-secondary btn-sm">Dock Back Here</button>
+        </div>
+        <section id="chat-panel" class="panel chat-panel">
         <div class="panel-header">
           <div class="panel-title-group">
             <h2>AI Assistant</h2>
             <span id="active-slot-badge" class="meta-badge">Multi-Key Ready</span>
           </div>
-          <button id="clear-chat-btn" type="button" class="btn btn-ghost btn-sm">Clear Chat</button>
+          <div class="screen-controls">
+            <button id="panel-popout-btn" type="button" class="btn btn-secondary btn-xs" title="Float AI Assistant on top of any page">📌 Pop Out</button>
+            <button id="clear-chat-btn" type="button" class="btn btn-ghost btn-sm">Clear Chat</button>
+          </div>
         </div>
 
         <div class="quick-actions">
@@ -186,7 +199,8 @@
             </button>
           </div>
         </form>
-      </section>
+        </section>
+      </div>
     </main>
   </section>
 

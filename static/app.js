@@ -36,6 +36,12 @@
   const modelSelect = document.getElementById("model-select");
   const activeSlotBadge = document.getElementById("active-slot-badge");
   const logoutBtn = document.getElementById("logout-btn");
+  const popoutBtn = document.getElementById("popout-btn");
+  const panelPopoutBtn = document.getElementById("panel-popout-btn");
+  const dockBackBtn = document.getElementById("dock-back-btn");
+  const chatSlot = document.getElementById("chat-slot");
+  const chatPanel = document.getElementById("chat-panel");
+  const popoutPlaceholder = document.getElementById("popout-placeholder");
 
   const keysBtn = document.getElementById("keys-btn");
   const poolDot = document.getElementById("pool-dot");
@@ -55,6 +61,7 @@
   let isStreaming = false;
   let ttsEnabled = false;
   let autowatchTimer = null;
+  let pipWindow = null;
 
   // --- Safe lightweight Markdown formatter ---
   function escapeHtml(str) {
@@ -578,6 +585,78 @@
       </div>
     `;
   });
+
+  // --- Always-on-Top Floating AI Assistant (Document Picture-in-Picture + Popup Fallback) ---
+  function dockChatBack() {
+    if (chatPanel.parentElement !== chatSlot) {
+      chatSlot.appendChild(chatPanel);
+    }
+    chatPanel.style.height = "";
+    chatPanel.style.borderRadius = "";
+    popoutPlaceholder.classList.add("hidden");
+    popoutBtn.textContent = "📌 Pop Out AI";
+    panelPopoutBtn.textContent = "📌 Pop Out";
+    if (pipWindow && !pipWindow.closed) {
+      const win = pipWindow;
+      pipWindow = null;
+      win.close();
+    }
+    pipWindow = null;
+  }
+
+  async function togglePopoutAI() {
+    if (pipWindow && !pipWindow.closed) {
+      dockChatBack();
+      return;
+    }
+
+    try {
+      if ("documentPictureInPicture" in window) {
+        pipWindow = await window.documentPictureInPicture.requestWindow({
+          width: 420,
+          height: 620,
+        });
+      } else {
+        pipWindow = window.open(
+          "",
+          "ScreenVisionAIAssistant",
+          "width=420,height=620,resizable=yes,scrollbars=yes"
+        );
+        if (!pipWindow) {
+          alert("Please allow popups for this site to float the AI Assistant.");
+          return;
+        }
+      }
+
+      // Copy styles into the floating window
+      const link = pipWindow.document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = `${window.location.origin}/static/styles.css`;
+      pipWindow.document.head.appendChild(link);
+      pipWindow.document.title = "Screen Vision AI — Floating Assistant";
+      pipWindow.document.body.style.margin = "0";
+      pipWindow.document.body.style.height = "100vh";
+      pipWindow.document.body.style.display = "flex";
+      pipWindow.document.body.style.flexDirection = "column";
+
+      chatPanel.style.height = "100vh";
+      chatPanel.style.borderRadius = "0";
+      pipWindow.document.body.appendChild(chatPanel);
+      popoutPlaceholder.classList.remove("hidden");
+      popoutBtn.textContent = "↙ Dock AI";
+      panelPopoutBtn.textContent = "↙ Dock";
+
+      pipWindow.addEventListener("pagehide", dockChatBack, { once: true });
+      pipWindow.addEventListener("beforeunload", dockChatBack, { once: true });
+    } catch (err) {
+      dockChatBack();
+      alert("Could not open floating AI window: " + err.message);
+    }
+  }
+
+  popoutBtn.addEventListener("click", togglePopoutAI);
+  panelPopoutBtn.addEventListener("click", togglePopoutAI);
+  dockBackBtn.addEventListener("click", dockChatBack);
 
   // --- Auto-Watch Timer ---
   function updateAutowatch() {
